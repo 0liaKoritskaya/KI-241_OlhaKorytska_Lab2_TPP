@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор виразів</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 24px; display: grid; place-items: center;
+           background: #eff4f0; color: #172d24; font: 1rem system-ui, sans-serif; }
+    main { width: min(100%, 590px); background: white; border: 1px solid #ccdcd1;
+           border-radius: 20px; padding: clamp(22px, 6vw, 42px); }
+    h1 { margin: 0 0 28px; font-size: clamp(1.65rem, 5vw, 2.3rem); }
+    label { display: block; font-weight: 650; margin-bottom: 8px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    input, button { font: inherit; border-radius: 9px; padding: 12px 14px; }
+    input { min-width: 0; flex: 1 1 210px; border: 1px solid #829a8a; color: inherit; font-family: monospace; }
+    button { cursor: pointer; border: 1px solid #184d37; background: #184d37; color: #fff; font-weight: 650; }
+    button:hover { background: #28634a; }
+    :focus-visible { outline: 2px solid #276748; outline-offset: 3px; }
+    .hint { margin: 10px 0 0; color: #486054; font-size: .9rem; }
+    output { display: block; margin-top: 26px; padding: 15px; border-radius: 9px;
+             background: #e9f1eb; min-height: 53px; font-weight: 650; overflow-wrap: anywhere; }
+    output.error { color: #8d2924; background: #fbeeea; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Калькулятор виразів</h1>
+    <form id="calculator">
+      <label for="expression">Математичний вираз</label>
+      <div class="row">
+        <input id="expression" name="expression" placeholder="2+2*2" maxlength="200"
+               aria-describedby="hint" autocomplete="off" spellcheck="false" required>
+        <button type="submit">Обчислити</button>
+      </div>
+      <p class="hint" id="hint">Операції +, -, *, /, ^ і круглі дужки. Десятковий роздільник — крапка.</p>
+      <output id="result" for="expression" aria-live="polite">Результат з’явиться тут</output>
+    </form>
+  </main>
+  <script>
+    const form = document.querySelector('#calculator');
+    const result = document.querySelector('#result');
+    const button = form.querySelector('button');
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      button.disabled = true;
+      result.classList.remove('error');
+      try {
+        const response = await fetch('/api/calculate', {
+          method: 'POST',
+          body: new URLSearchParams(new FormData(form))
+        });
+        const data = await response.json();
+        result.classList.toggle('error', !response.ok);
+        result.textContent = response.ok ? 'Результат: ' + data.result : data.error;
+      } catch {
+        result.classList.add('error');
+        result.textContent = 'Не вдалося отримати відповідь від сервера.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
